@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sarvam POC - Complete Chatbot Architecture</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 16px;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 4vw, 2.1rem);
+    }
+
+    .intro {
+      margin: 0 0 20px;
+      color: #536078;
+      line-height: 1.5;
+    }
+
+    .notice {
+      margin-bottom: 22px;
+      padding: 12px 15px;
+      border-left: 5px solid #d99000;
+      border-radius: 7px;
+      background: #fff5dc;
+      line-height: 1.5;
+    }
+
+    .diagram {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px clamp(12px, 4vw, 40px);
+      border: 1px solid #dbe3ef;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 8px 26px rgb(34 54 88 / 8%);
+    }
+
+    .user,
+    .step,
+    .response,
+    .return {
+      position: relative;
+      width: min(100%, 660px);
+      text-align: center;
+    }
+
+    .user {
+      width: min(100%, 220px);
+      padding: 11px 16px 11px 48px;
+      border-radius: 24px;
+      background: #dcedff;
+      font-weight: 700;
+    }
+
+    .step {
+      padding: 11px 16px 11px 54px;
+      border: 1px solid #78a8d5;
+      border-radius: 10px;
+      background: #e8f4ff;
+      line-height: 1.4;
+    }
+
+    .number {
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border-radius: 5px;
+      background: #205b91;
+      color: #fff;
+      font-weight: 700;
+      transform: translateY(-50%);
+    }
+
+    .step strong {
+      display: block;
+      font-size: 1rem;
+    }
+
+    .step small {
+      display: block;
+      margin-top: 3px;
+      color: #536078;
+      font-size: 0.84rem;
+    }
+
+    .channels {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 9px;
+      padding-bottom: 9px;
+    }
+
+    .channels span {
+      padding: 5px 3px;
+      border-right: 1px solid #b9cde0;
+      font-weight: 650;
+    }
+
+    .channels span:last-child {
+      border-right: 0;
+    }
+
+    .planned {
+      border-style: dashed;
+      border-color: #d79b28;
+      background: #fffaf0;
+    }
+
+    .arrow {
+      height: 29px;
+      color: #4c83b6;
+      font-size: 25px;
+      line-height: 29px;
+    }
+
+    .database {
+      width: min(100%, 460px);
+      border-width: 2px;
+      border-radius: 24px / 10px;
+      background: #edf6ff;
+    }
+
+    .response {
+      width: min(100%, 660px);
+      padding: 11px 16px;
+      border: 1px solid #78a8d5;
+      border-radius: 10px;
+      background: #e8f4ff;
+      font-weight: 700;
+    }
+
+    .return {
+      width: auto;
+      margin-top: 12px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #eef3f8;
+      color: #40536b;
+      font-size: 0.9rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      width: 100%;
+      margin-top: 20px;
+      color: #536078;
+      font-size: 0.88rem;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .key {
+      width: 18px;
+      height: 13px;
+      border: 1px solid #78a8d5;
+      border-radius: 3px;
+      background: #e8f4ff;
+    }
+
+    .key-planned {
+      border: 1px dashed #d79b28;
+      background: #fffaf0;
+    }
+
+    @media (max-width: 620px) {
+      body {
+        padding: 20px 10px;
+      }
+
+      .diagram {
+        padding: 18px 10px;
+      }
+
+      .step {
+        padding: 10px 8px 10px 42px;
+        font-size: 0.9rem;
+      }
+
+      .number {
+        left: 7px;
+        width: 25px;
+        height: 25px;
+      }
+
+      .channels {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 3px;
+      }
+
+      .channels span:nth-child(2) {
+        border-right: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sarvam POC - Complete Chatbot Architecture</h1>
+    <p class="intro">
+      The full flow: a user asks a question through a channel, the backend
+      gets SQL from Sarvam, queries PostgreSQL, and returns a response.
+    </p>
+
+    <aside class="notice">
+      <strong>Current POC status:</strong>
+      the Python script already calls Sarvam, uses the semantic schema, and
+      queries local PostgreSQL. Chat channels, an interactive API, input and
+      SQL validation, and response display are proposed additions.
+    </aside>
+
+    <section class="diagram" aria-label="Complete chatbot architecture">
+      <div class="user">
+        <span class="number">1</span>
+        User
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="step planned">
+        <span class="number">2</span>
+        <strong>User starts chatting</strong>
+        <small>Starts a conversation and submits a question.</small>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="step channels planned">
+        <span class="number">3</span>
+        <span>Mobile App</span>
+        <span>WhatsApp</span>
+        <span>Portal</span>
+        <span>Voice</span>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="step planned">
+        <span class="number">4</span>
+        <strong>Convert input to plain text</strong>
+        <small>Typed text passes through; voice requires speech-to-text.</small>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="step planned">
+        <span class="number">5</span>
+        <strong>Validate and understand the question</strong>
+        <small>Check that it is clear and answerable from the approved data.</small>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="step">
+        <span class="number">6</span>
+        <strong>Generate SQL with Sarvam AI</strong>
+        <small>
+          Backend sends the question with semantic_schema.py, which defines
+          the view, columns, metrics, and rules.
+        </small>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="step planned">
+        <span class="number">7</span>
+        <strong>Backend API and SQL safety check</strong>
+        <small>
+          Chat endpoint handles the request; reject unsafe SQL before
+          execution and allow only approved read-only queries.
+        </small>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="step database">
+        <span class="number">8</span>
+        <strong>PostgreSQL database</strong>
+        <small>Run the approved query against the Sarvam_POC analytics view.</small>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="step planned">
+        <span class="number">9</span>
+        <strong>Compose the response</strong>
+        <small>Format the rows as a readable answer or table.</small>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+
+      <div class="response">Return answer to chat</div>
+      <div class="return">↶ User can ask a follow-up question in the same conversation</div>
+
+      <div class="legend" aria-label="Diagram legend">
+        <span><i class="key" aria-hidden="true"></i>Already present in current POC</span>
+        <span><i class="key key-planned" aria-hidden="true"></i>Proposed addition</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

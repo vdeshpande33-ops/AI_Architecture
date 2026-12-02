@@ -1,0 +1,17 @@
+The current _conversations dictionary works for a demo, but it’s per Python process. In production, each server worker or replica would have its own dictionary; a user’s next message could reach a different worker and lose its context. A restart also clears all stored conversations.
+
+For production, store chat history in a shared database or cache:
+
+PostgreSQL — good when you need durable history, backups, or auditability.
+Redis — good for fast, short-lived chat history; configure persistence and expiration if needed.
+LangGraph checkpointer — a good fit if you move the conversation flow into a LangGraph and want LangGraph to persist its state. Your current chat orchestration is outside the graph, so that requires restructuring.
+A typical request flow would be:
+
+The user sends a message with a conversation ID.
+The server verifies that the signed-in user owns that conversation.
+The server loads that conversation’s history from shared storage.
+It sends the history and new message to Sarvam.
+It saves the new user/assistant turn back to shared storage.
+Also consider limiting stored history or summarizing older turns, setting retention/expiration rules, and ensuring concurrent requests to the same conversation don’t overwrite one another. Keep the Sarvam API key on the server, never in the browser.
+
+For this project, the practical next step is replacing _conversations with Postgres or Redis. Keep the conversation ID as a lookup key, but don’t treat a UUID alone as authorization.

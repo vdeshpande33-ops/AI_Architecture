@@ -1,0 +1,430 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enterprise AI Agent Platform — Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.6; background: #fff; color: #1f2328; }
+  .page { max-width: 760px; margin: 0 auto; padding: 32px 24px; }
+  h1 { font-size: 21px; font-weight: 700; margin-bottom: 4px; }
+  .meta { color: #57606a; font-size: 12px; margin-bottom: 6px; }
+  .tagline { font-size: 13px; color: #57606a; margin-bottom: 28px; border-left: 3px solid #3b82d4; padding-left: 10px; background: #eff6ff; padding: 8px 12px; border-radius: 0 6px 6px 0; }
+  h2 { font-size: 14px; font-weight: 700; margin: 26px 0 10px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; color: #1f2328; }
+  h3 { font-size: 13px; font-weight: 700; margin: 12px 0 5px; }
+  p { margin-bottom: 8px; font-size: 13px; }
+  ul { padding-left: 18px; margin: 6px 0; }
+  li { margin-bottom: 3px; font-size: 13px; }
+  code { font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; background: #f6f8fa; border: 1px solid #e5e7eb; border-radius: 3px; padding: 1px 5px; }
+
+  /* Architecture stack */
+  .stack { display: flex; flex-direction: column; gap: 2px; margin: 14px 0; }
+  .stack-row { display: flex; align-items: stretch; border-radius: 6px; overflow: hidden; border: 1px solid #e5e7eb; }
+  .stack-label { width: 28px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 0.06em; flex-shrink: 0; }
+  .stack-content { flex: 1; padding: 10px 14px; }
+  .stack-content strong { font-size: 13px; display: block; margin-bottom: 2px; }
+  .stack-content span { font-size: 12px; color: #57606a; }
+  .l-ui    .stack-label { background: #dbeafe; color: #1d4ed8; }
+  .l-ui    .stack-content { background: #eff6ff; }
+  .l-orch  .stack-label { background: #ede9fe; color: #6d28d9; }
+  .l-orch  .stack-content { background: #f5f3ff; }
+  .l-llm   .stack-label { background: #fce7f3; color: #9d174d; }
+  .l-llm   .stack-content { background: #fdf4ff; }
+  .l-sem   .stack-label { background: #dcfce7; color: #15803d; }
+  .l-sem   .stack-content { background: #f0fdf4; }
+  .l-guard .stack-label { background: #ffedd5; color: #c2410c; }
+  .l-guard .stack-content { background: #fff7ed; }
+  .l-db    .stack-label { background: #fef9c3; color: #a16207; }
+  .l-db    .stack-content { background: #fefce8; }
+  .l-src   .stack-label { background: #f1f5f9; color: #475569; }
+  .l-src   .stack-content { background: #f8fafc; }
+
+  .arrow { text-align: center; font-size: 18px; color: #9ca3af; line-height: 1; margin: 1px 0; }
+
+  /* Split row */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+  .split-card { border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
+  .split-card .head { padding: 7px 12px; font-size: 12px; font-weight: 700; }
+  .split-card .body { padding: 10px 12px; font-size: 12px; color: #374151; }
+  .mysql .head { background: #fff7ed; color: #c2410c; border-bottom: 1px solid #fed7aa; }
+  .pg .head { background: #eff6ff; color: #1d4ed8; border-bottom: 1px solid #bfdbfe; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+  th { background: #f7f8fa; border: 1px solid #e5e7eb; padding: 7px 10px; font-weight: 700; text-align: left; }
+  td { border: 1px solid #e5e7eb; padding: 7px 10px; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafa; }
+
+  .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; }
+  .p-green  { background: #dcfce7; color: #15803d; }
+  .p-orange { background: #ffedd5; color: #c2410c; }
+  .p-blue   { background: #dbeafe; color: #1d4ed8; }
+  .p-gray   { background: #f3f4f6; color: #374151; }
+  .p-purple { background: #ede9fe; color: #6d28d9; }
+
+  .callout { border-left: 3px solid #3b82d4; background: #eff6ff; padding: 9px 13px; border-radius: 0 6px 6px 0; margin: 10px 0; font-size: 12.5px; }
+  .callout-warn { border-left-color: #f59e0b; background: #fffbeb; }
+  .callout-red  { border-left-color: #ef4444; background: #fef2f2; }
+  .callout-green { border-left-color: #22c55e; background: #f0fdf4; }
+
+  .code { font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; background: #f6f8fa; border: 1px solid #e5e7eb; border-radius: 5px; padding: 10px 14px; white-space: pre; overflow-x: auto; margin: 8px 0; color: #1f2328; line-height: 1.5; }
+  .kw { color: #cf222e; }
+  .cm { color: #6e7781; font-style: italic; }
+  .st { color: #0a3069; }
+  .fn { color: #8250df; }
+  .nb { color: #953800; }
+
+  .phase-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .phase { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 14px; }
+  .phase h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .phase-1 { border-top: 3px solid #f59e0b; }
+  .phase-2 { border-top: 3px solid #3b82d4; }
+
+  .footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 12px; color: #57606a; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Enterprise AI Agent Platform</h1>
+  <p class="meta">Vasista Enterprise Solutions  ·  Mother Dairy (MANMUL) + MS Plus  ·  Sarvam AI</p>
+  <p class="tagline"><strong>Core principle:</strong> One platform, interchangeable DB connectors, configurable business semantics. Never two separate chatbots.</p>
+
+  
+  <h2>Deployment Phases</h2>
+  <div class="phase-grid">
+    <div class="phase phase-1">
+      <h4>Phase 1 — MANMUL / Mother Dairy</h4>
+      <ul>
+        <li>Apache OFBiz ERP</li>
+        <li>MySQL, ~500 GB, shared multi-tenant</li>
+        <li>Daily orders, sales, procurement</li>
+        <li>ASMs, RSMs, management users</li>
+        <li>Web / Mobile / WhatsApp channels</li>
+        <li>Hinglish + regional language support</li>
+      </ul>
+    </div>
+    <div class="phase phase-2">
+      <h4>Phase 2 — MS Plus</h4>
+      <ul>
+        <li>MS Plus ERP application</li>
+        <li>PostgreSQL, multi-tenant</li>
+        <li>Same chatbot &amp; agent reused</li>
+        <li>Only DB connector + schema changes</li>
+        <li>PostgreSQL RLS for tenant isolation</li>
+        <li>Zero rework on core platform</li>
+      </ul>
+    </div>
+  </div>
+
+  
+  <h2>Recommended Architecture — Avoid Direct OLTP Queries</h2>
+  <div class="callout callout-warn">
+    <strong>Key recommendation (from Vrushali's proposal):</strong> Do NOT connect the AI agent directly to the 500 GB production MySQL OLTP database. AI-generated analytical queries can degrade live application performance. Use an analytics layer (Redshift or OLAP views) as the AI's data source.
+  </div>
+
+  
+  <h2>Full 7-Layer Architecture Stack</h2>
+
+  <div class="stack">
+    <div class="stack-row l-ui">
+      <div class="stack-label">UI</div>
+      <div class="stack-content">
+        <strong>Layer 1 — Enterprise Chatbot Interface</strong>
+        <span>Web portal · Mobile app · WhatsApp (Hinglish / regional language via sarvam-105b + Saaras v4 STT)<br />Sends: <code>{ user_query, JWT_token (contains tenant_id), session_id }</code></span>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="stack-row l-orch">
+      <div class="stack-label">ORCH</div>
+      <div class="stack-content">
+        <strong>Layer 2 — FastAPI Agent Orchestration</strong>
+        <span>JWT Auth &amp; RBAC · Tenant ID extraction from token (never from chat text) · Session management (multi-turn history) · Tool execution loop · Audit logging · Rate limiting</span>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="stack-row l-llm">
+      <div class="stack-label">LLM</div>
+      <div class="stack-content">
+        <strong>Layer 3 — Sarvam AI (sarvam-105b via /v2 OpenAI-compatible API)</strong>
+        <span>Intent detection · NL → SQL via <strong>tool calling</strong> (not legacy functions) · <code>reasoning_effort="low"</code> for simple lookups · Session affinity header for prompt caching · tenant_id NEVER in tool schema</span>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="stack-row l-sem">
+      <div class="stack-label">SEM</div>
+      <div class="stack-content">
+        <strong>Layer 4 — Common Semantic Layer</strong>
+        <span>Business glossary (schemes, credit notes, beat plans, indent) · KPI definitions · Approved views registry · Relationships &amp; rules · Vector store for 200-table schema indexing · Per-tenant schema configuration</span>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="stack-row l-guard">
+      <div class="stack-label">SEC</div>
+      <div class="stack-content">
+        <strong>Layer 5 — Database Abstraction &amp; Guardrail Layer</strong>
+        <span>
+          1. <strong>AST-level tenant injection</strong> via <code>sqlglot</code> — programmatically adds <code>AND tenant_id = '{jwt_tenant}'</code> to every query<br />
+          2. <strong>Dialect transpilation</strong> — MySQL backtick ↔ PostgreSQL double-quote, <code>DATE_SUB</code> ↔ <code>INTERVAL</code>, <code>LIMIT</code> handling<br />
+          3. <strong>Read-only enforcement</strong> — block INSERT / UPDATE / DELETE / DROP<br />
+          4. <strong>Query timeout</strong> (30s) + <strong>row cap</strong> (500 rows)<br />
+          5. SQLAlchemy connection pooling (never raw connectors)
+        </span>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="stack-row l-db">
+      <div class="stack-label">DB</div>
+      <div class="stack-content">
+        <strong>Layer 6 — Pluggable DB Connectors (Read Replicas only)</strong>
+        <span>
+          <strong>MySQL Connector</strong> — MANMUL / OFBiz read replica  | 
+          <strong>PostgreSQL Connector</strong> — MS Plus read replica<br />
+          Swapped by <code>DB_DIALECT</code> env var — same agent code, zero change
+        </span>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+
+    <div class="stack-row l-src">
+      <div class="stack-label">SRC</div>
+      <div class="stack-content">
+        <strong>Layer 7 — Analytics Data Sources</strong>
+        <span>AWS Redshift (existing materialized views) · MySQL OLAP views · PostgreSQL analytics schema<br />Agent only queries <strong>approved views</strong> — never raw OLTP tables</span>
+      </div>
+    </div>
+  </div>
+
+  
+  <h2>Request Flow — Step by Step</h2>
+  <table>
+    <tr><th>#</th><th>Step</th><th>What Happens</th></tr>
+    <tr><td>1</td><td>User sends question</td><td>Chat UI sends <code>{ query, JWT, session_id }</code> to <code>POST /chat</code></td></tr>
+    <tr><td>2</td><td>Auth &amp; Tenant resolve</td><td>FastAPI decodes JWT → extracts <code>tenant_id</code>, user role. Loads tenant's DB config + semantic schema.</td></tr>
+    <tr><td>3</td><td>Semantic context built</td><td>Schema registry returns relevant view definitions, KPI rules, business glossary for this tenant.</td></tr>
+    <tr><td>4</td><td>Sarvam AI called</td><td>System prompt (schema + dialect + rules) + conversation history + user question → Sarvam returns a tool call with SQL.</td></tr>
+    <tr><td>5</td><td>Guardrails applied</td><td><code>sqlglot</code> parses SQL AST → injects tenant filter → transpiles dialect → validates read-only → enforces LIMIT.</td></tr>
+    <tr><td>6</td><td>Query executed</td><td>SQLAlchemy runs query on <strong>read replica</strong> (MySQL or PG). Timeout=30s, max 500 rows.</td></tr>
+    <tr><td>7</td><td>Response formatted</td><td>Sarvam AI converts raw rows + column names into a natural language answer. Session history updated.</td></tr>
+    <tr><td>8</td><td>Audit logged</td><td>Question, generated SQL, tenant, user, latency, row count all logged for compliance.</td></tr>
+  </table>
+
+  
+  <h2>Reusability: What Changes Between Phase 1 and Phase 2</h2>
+  <table>
+    <tr><th>Component</th><th>MANMUL / MySQL</th><th>MS Plus / PostgreSQL</th><th>Change</th></tr>
+    <tr><td>Chat UI / API</td><td>Same</td><td>Same</td><td><span class="pill p-green">None</span></td></tr>
+    <tr><td>FastAPI Orchestrator</td><td>Same</td><td>Same</td><td><span class="pill p-green">None</span></td></tr>
+    <tr><td>Sarvam AI call</td><td>Same</td><td>Same</td><td><span class="pill p-green">None</span></td></tr>
+    <tr><td>Tool schema</td><td>Same</td><td>Same</td><td><span class="pill p-green">None</span></td></tr>
+    <tr><td>Guardrail / sqlglot</td><td>Same</td><td>Same + PG RLS</td><td><span class="pill p-blue">Minimal</span></td></tr>
+    <tr><td>DB Connector</td><td>MySQL (SQLAlchemy)</td><td>PostgreSQL (SQLAlchemy)</td><td><span class="pill p-blue">Env var swap</span></td></tr>
+    <tr><td>Semantic Schema</td><td>OFBiz schema files</td><td>MS Plus schema files</td><td><span class="pill p-orange">New config files</span></td></tr>
+    <tr><td>Analytics Views</td><td>MySQL OLAP views / Redshift</td><td>PostgreSQL analytics views</td><td><span class="pill p-orange">New DB views</span></td></tr>
+    <tr><td>Tenant isolation</td><td>sqlglot AST injection</td><td>sqlglot + PostgreSQL RLS policy</td><td><span class="pill p-blue">PG RLS addition</span></td></tr>
+  </table>
+
+  
+  <h2>Recommended Reporting Data Source Options</h2>
+  <div class="split">
+    <div class="split-card mysql">
+      <div class="head">Option A — AWS Redshift (Recommended for Mother Dairy)</div>
+      <div class="body">
+        <strong>Use if:</strong> Redshift is already in place with materialized views.<br /><br />
+        MySQL OLTP → ETL/CDC → Redshift.<br />
+        Agent queries existing Redshift fact tables + materialized views.<br />
+        <strong>Pros:</strong> Zero OLTP impact, fastest queries, existing analytics reused.<br />
+        <strong>Cons:</strong> Data freshness depends on ETL frequency.
+      </div>
+    </div>
+    <div class="split-card pg">
+      <div class="head">Option B — MySQL OLAP Read Replica + Views</div>
+      <div class="body">
+        <strong>Use if:</strong> No Redshift, want real-time data.<br /><br />
+        Create materialized/analytical views on MySQL read replica.<br />
+        Agent only queries approved views (never raw tables).<br />
+        <strong>Pros:</strong> Near real-time, no Redshift cost.<br />
+        <strong>Cons:</strong> Must design and maintain 200+ table views carefully.
+      </div>
+    </div>
+  </div>
+
+  
+  <h2>Multi-Tenant Isolation — Zero-Trust Design</h2>
+  <div class="callout callout-red">
+    <strong>Never trust the LLM prompt alone</strong> for tenant isolation. Prompt injection can bypass it. Always enforce at the code layer using <code>sqlglot</code> AST injection, extracted from the JWT — never from user chat text.
+  </div>
+  <div class="code"><span class="cm"># guardrails/sql_validator.py — sqlglot AST tenant injection</span>
+<span class="kw">import</span> sqlglot
+<span class="kw">from</span> sqlglot <span class="kw">import</span> exp
+
+<span class="kw">def</span> <span class="fn">enforce_tenant_and_limits</span>(raw_sql: str, tenant_id: str, dialect: str) -&gt; str:
+    ast = sqlglot.parse_one(raw_sql, dialect=dialect)
+
+    <span class="cm"># 1. Inject tenant filter into every SELECT</span>
+    <span class="kw">for</span> select <span class="kw">in</span> ast.find_all(exp.Select):
+        tenant_cond = sqlglot.condition(
+            <span class="nb">f</span><span class="st">"tenant_id = '{tenant_id}'"</span>, dialect=dialect
+        )
+        select.where(tenant_cond, append=<span class="kw">True</span>)
+
+    <span class="cm"># 2. Force LIMIT if missing</span>
+    <span class="kw">if</span> <span class="kw">not</span> ast.find(exp.Limit):
+        ast.set(<span class="st">"limit"</span>, exp.Limit(this=exp.Literal.number(<span class="nb">500</span>)))
+
+    <span class="cm"># 3. Transpile to target dialect (MySQL ↔ PostgreSQL)</span>
+    <span class="kw">return</span> ast.sql(dialect=dialect)
+</div>
+
+  
+  <h2>Sarvam AI Integration — Tool Calling Pattern</h2>
+  <div class="callout">
+    Use <code>tools</code> array (not legacy <code>function_call</code>). Sarvam /v2 strictly rejects legacy format. Set <code>reasoning_effort="low"</code> for simple order lookups to minimize token usage.
+  </div>
+  <div class="code"><span class="cm"># llm/sarvam_client.py — Sarvam V2 via OpenAI-compatible SDK</span>
+<span class="kw">from</span> openai <span class="kw">import</span> OpenAI
+
+client = OpenAI(
+    base_url=<span class="st">"https://api.sarvam.ai/v2"</span>,
+    api_key=os.environ[<span class="st">"SARVAM_API_KEY"</span>],
+    max_retries=<span class="nb">3</span>, timeout=<span class="nb">60</span>,
+)
+
+TOOLS = [{
+    <span class="st">"type"</span>: <span class="st">"function"</span>,
+    <span class="st">"function"</span>: {
+        <span class="st">"name"</span>: <span class="st">"query_database"</span>,
+        <span class="st">"description"</span>: <span class="st">"Generate SQL to answer a business question"</span>,
+        <span class="st">"parameters"</span>: {
+            <span class="st">"type"</span>: <span class="st">"object"</span>,
+            <span class="st">"properties"</span>: {
+                <span class="st">"sql"</span>: {<span class="st">"type"</span>: <span class="st">"string"</span>, <span class="st">"description"</span>: <span class="st">"The SQL SELECT query"</span>}
+            },
+            <span class="st">"required"</span>: [<span class="st">"sql"</span>]
+            <span class="cm"># NOTE: tenant_id is NEVER in tool schema — injected by backend</span>
+        }
+    }
+}]
+</div>
+
+  
+  <h2>Supported Business Use Cases (Mother Dairy)</h2>
+  <table>
+    <tr><th>Category</th><th>Example Questions</th></tr>
+    <tr>
+      <td><strong>Order Analytics</strong></td>
+      <td>Total orders today · Date-wise trends · ASM-wise quantities · Yesterday vs today comparison</td>
+    </tr>
+    <tr>
+      <td><strong>Product Analytics</strong></td>
+      <td>Top/least-sold products · Category-wise movement · Declining sales alerts · Monthly product performance</td>
+    </tr>
+    <tr>
+      <td><strong>Indent Analytics</strong></td>
+      <td>Today's indent qty · ASM-wise indents · Requested vs approved · Pending/rejected indents</td>
+    </tr>
+    <tr>
+      <td><strong>Sales &amp; Management</strong></td>
+      <td>Region-wise performance · ASM ranking · Top/low territories · Daily/weekly/monthly trends</td>
+    </tr>
+    <tr>
+      <td><strong>Distributor / Retailer</strong></td>
+      <td>Schemes · Credit notes · Pending dispatch · Beat plans (Hinglish supported)</td>
+    </tr>
+  </table>
+
+  
+  <h2>Project File Structure</h2>
+  <div class="code">agent_platform/
+├── main.py                        <span class="cm"># FastAPI app — POST /chat</span>
+├── agent.py                       <span class="cm"># Agent loop: LLM → tools → DB → format</span>
+├── config.py                      <span class="cm"># Env loader (DB_DIALECT, READ_REPLICA_URI)</span>
+│
+├── tenants/
+│   ├── resolver.py                <span class="cm"># JWT decode → DBConfig + Schema</span>
+│   └── schemas/
+│       ├── manmul_ofbiz.py        <span class="cm"># Mother Dairy semantic schema</span>
+│       └── msplus.py              <span class="cm"># MS Plus semantic schema</span>
+│
+├── llm/
+│   └── sarvam_client.py           <span class="cm"># Sarvam /v2 tool calling wrapper</span>
+│
+├── semantic/
+│   ├── schema_registry.py         <span class="cm"># Load + cache schema per tenant</span>
+│   ├── vector_index.py            <span class="cm"># 200-table vector search for schema context</span>
+│   └── glossary.py                <span class="cm"># Business jargon → column mapping</span>
+│
+├── guardrails/
+│   ├── sql_validator.py           <span class="cm"># sqlglot: tenant inject + dialect + read-only</span>
+│   └── result_limiter.py          <span class="cm"># 500-row cap + timeout enforcement</span>
+│
+├── db/
+│   ├── base_adapter.py            <span class="cm"># Abstract interface: execute(sql) → rows</span>
+│   ├── mysql_adapter.py           <span class="cm"># SQLAlchemy MySQL (read replica)</span>
+│   └── postgres_adapter.py        <span class="cm"># SQLAlchemy PostgreSQL (read replica)</span>
+│
+└── formatter/
+    └── response.py                <span class="cm"># Rows → natural language via Sarvam AI</span></div>
+
+  
+  <h2>Implementation Roadmap</h2>
+  <table>
+    <tr><th>Sprint</th><th>Work</th><th>Output</th><th>Effort</th></tr>
+    <tr><td>1</td><td>Core scaffolding</td><td>FastAPI skeleton, JWT auth, tenant resolver, session management</td><td>3 days</td></tr>
+    <tr><td>2</td><td>Sarvam AI tool calling</td><td>sarvam_client.py with tools array, multi-turn history, session affinity</td><td>2 days</td></tr>
+    <tr><td>3</td><td>Guardrail layer</td><td>sqlglot AST tenant injection, dialect transpiler, read-only enforcer</td><td>2 days</td></tr>
+    <tr><td>4</td><td>MySQL adapter + OFBiz schema</td><td>mysql_adapter.py, MANMUL semantic schema, approved views on read replica</td><td>3 days</td></tr>
+    <tr><td>5</td><td>Semantic layer</td><td>Schema registry, vector index for 200 tables, business glossary</td><td>3 days</td></tr>
+    <tr><td>6</td><td>Redshift integration</td><td>Connect to existing Redshift materialized views as primary analytics source</td><td>2 days</td></tr>
+    <tr><td>7</td><td>Testing &amp; hardening</td><td>End-to-end tests, error handling, audit logging, performance tuning</td><td>3 days</td></tr>
+    <tr><td>8</td><td>MS Plus (Phase 2)</td><td>postgres_adapter.py + MS Plus schema files + PostgreSQL RLS policies</td><td>3 days</td></tr>
+  </table>
+
+  
+  <h2>Key Design Decisions &amp; Rationale</h2>
+  <table>
+    <tr><th>Decision</th><th>Rationale</th></tr>
+    <tr>
+      <td>Redshift over direct MySQL</td>
+      <td>Protects OLTP performance; reuses existing analytics investment; faster AI query responses</td>
+    </tr>
+    <tr>
+      <td>sqlglot for tenant isolation</td>
+      <td>AST-level injection cannot be bypassed by prompt injection; dialect-agnostic by design</td>
+    </tr>
+    <tr>
+      <td>Sarvam tool calling (not NL→SQL prompt)</td>
+      <td>Structured output via tools is more reliable than freeform SQL in chat content; supports reasoning_effort control</td>
+    </tr>
+    <tr>
+      <td>SQLAlchemy over raw connectors</td>
+      <td>Single abstraction layer handles both MySQL and PostgreSQL; built-in connection pooling</td>
+    </tr>
+    <tr>
+      <td>JWT for tenant_id, never chat text</td>
+      <td>Prevents prompt injection attacks from leaking cross-tenant data</td>
+    </tr>
+    <tr>
+      <td>sarvam-105b for Hinglish</td>
+      <td>Handles code-mixed queries from distributors/retailers out of the box; pair with Saaras v4 for voice/WhatsApp</td>
+    </tr>
+    <tr>
+      <td>Approved views only</td>
+      <td>AI agent never sees raw OFBiz tables; reduces prompt complexity and prevents dangerous queries on 200-table schema</td>
+    </tr>
+  </table>
+
+  <div class="callout callout-green">
+    <strong>Summary:</strong> The POC already proves the NL→SQL→DB loop works with Sarvam AI. The production platform wraps that core with JWT auth, sqlglot guardrails, SQLAlchemy abstraction, a semantic registry, and Redshift as the query target — giving a fully reusable, secure, multi-tenant agent that Phase 2 (MS Plus) plugs into by adding only a schema config file and a PostgreSQL connection string.
+  </div>
+
+  <div class="footer">Made with IBM Bob  ·  Vasista Enterprise Solutions</div>
+</div>
+</body>
+</html>
