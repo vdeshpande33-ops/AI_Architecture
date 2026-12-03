@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Plan your next movie outing with a helpful movie-ticket assistant."
+    />
+    <title>Movie booking assistant</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, "Segoe UI", sans-serif;
+        color: #172033;
+        background: #f3f5fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        padding: 32px 16px;
+      }
+
+      main {
+        width: min(100%, 760px);
+        margin: 0 auto;
+        overflow: hidden;
+        border: 1px solid #e1e6f0;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 18px 60px rgb(34 48 78 / 10%);
+      }
+
+      header {
+        padding: 28px 30px 22px;
+        color: #fff;
+        background: linear-gradient(120deg, #43208a, #a12667);
+      }
+
+      header h1 {
+        margin: 0 0 8px;
+        font-size: 1.55rem;
+      }
+
+      header p {
+        margin: 0;
+        color: #f3eafd;
+        line-height: 1.5;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        padding: 16px 22px 0;
+      }
+
+      button {
+        border: 0;
+        border-radius: 10px;
+        padding: 11px 15px;
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #f0a2ce;
+        outline-offset: 2px;
+      }
+
+      .primary {
+        color: #fff;
+        background: #76275f;
+      }
+
+      .secondary {
+        color: #462254;
+        background: #f3edf6;
+      }
+
+      #messages {
+        display: flex;
+        min-height: 300px;
+        max-height: 52vh;
+        flex-direction: column;
+        gap: 12px;
+        overflow-y: auto;
+        padding: 22px;
+      }
+
+      .message {
+        max-width: 88%;
+        border-radius: 14px;
+        padding: 12px 15px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .assistant {
+        align-self: flex-start;
+        background: #f0f2f8;
+      }
+
+      .user {
+        align-self: flex-end;
+        color: #fff;
+        background: #512d77;
+      }
+
+      .showtime-card {
+        max-width: 88%;
+        border: 1px solid #e1e6f0;
+        border-radius: 14px;
+        padding: 12px 15px;
+        background: #fff;
+      }
+
+      .showtime-card p {
+        margin: 0 0 10px;
+        line-height: 1.5;
+      }
+
+      form {
+        display: flex;
+        gap: 10px;
+        border-top: 1px solid #e8ebf2;
+        padding: 16px 22px 20px;
+      }
+
+      input {
+        min-width: 0;
+        flex: 1;
+        border: 1px solid #cbd2e0;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font: inherit;
+      }
+
+      .note {
+        margin: 0;
+        padding: 0 22px 20px;
+        color: #687187;
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+
+      .demo-label {
+        display: inline-block;
+        margin-top: 10px;
+        border: 1px solid rgb(255 255 255 / 55%);
+        border-radius: 20px;
+        padding: 4px 9px;
+        color: #fff;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      @media (max-width: 520px) {
+        body {
+          padding: 0;
+        }
+
+        main {
+          min-height: 100vh;
+          border: 0;
+          border-radius: 0;
+        }
+
+        header {
+          padding: 24px 20px;
+        }
+
+        .actions,
+        form {
+          padding-right: 16px;
+          padding-left: 16px;
+        }
+
+        #messages {
+          min-height: 45vh;
+          padding: 18px 16px;
+        }
+      }
+    </style>
+    <script type="module" src="/assets/chat.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Movie booking agent</h1>
+        <p>Explore sample showtimes and create a simulated reservation.</p>
+        <span class="demo-label">DEMO ONLY · NO REAL TICKETS</span>
+      </header>
+      <div class="actions">
+        <button class="primary" id="book-movie" type="button">Start demo booking</button>
+        <button class="secondary" id="new-chat" type="button">New chat</button>
+      </div>
+      <section id="messages" aria-live="polite" aria-label="Chat messages"></section>
+      <form id="chat-form">
+        <input
+          id="message-input"
+          name="message"
+          type="text"
+          maxlength="2000"
+          autocomplete="off"
+          placeholder="Ask a question or enter a booking detail"
+          aria-label="Your message"
+          required
+        />
+        <button class="primary" id="send-button" type="submit">Send</button>
+      </form>
+      <p class="note">
+        All cinemas, showtimes, availability, prices, and reservations are fictional demo
+        data. No real tickets are issued, BookMyShow is not contacted, and no payment is taken.
+      </p>
+    </main>
+  </body>
+</html>
